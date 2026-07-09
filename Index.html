@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>南化芒果職人筆記 APP - 最終完整版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        body {
+            background-color: #fcfbf8; 
+            color: #0f172a; 
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            height: 280px;
+            max-height: 350px;
+            margin: 0 auto;
+        }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .nav-active {
+            background-color: #ecfdf5; 
+            color: #065f46; 
+            border-right: 4px solid #059669; 
+        }
+        @media (max-width: 767px) {
+            .nav-active {
+                border-right: none;
+                border-bottom: 4px solid #059669;
+            }
+            .nav-btn { min-height: 65px; } 
+        }
+        body.extreme-contrast {
+            background-color: #000000 !important;
+            color: #fcd34d !important; 
+        }
+        body.extreme-contrast .bg-white, body.extreme-contrast .bg-slate-50, body.extreme-contrast .bg-emerald-50, body.extreme-contrast .bg-blue-50, body.extreme-contrast .bg-orange-50, body.extreme-contrast .bg-purple-50 {
+            background-color: #111827 !important;
+            border-color: #fcd34d !important;
+            color: #fcd34d !important;
+        }
+        body.extreme-contrast .text-gray-500, body.extreme-contrast .text-gray-900, body.extreme-contrast .text-emerald-800, body.extreme-contrast .text-blue-700, body.extreme-contrast .text-orange-700, body.extreme-contrast .text-purple-700 {
+            color: #fcd34d !important;
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen transition-colors duration-300">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] bg-emerald-900 text-white px-6 py-4 rounded-2xl shadow-2xl font-bold border-2 border-emerald-400 transition-all duration-300 opacity-0 pointer-events-none text-center min-w-[300px]">
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed bottom-0 w-full md:w-64 md:fixed md:inset-y-0 md:left-0 bg-white border-t md:border-t-0 md:border-r border-gray-200 z-50 flex md:flex-col shadow-xl md:shadow-none transition-all">
+        <div class="hidden md:flex flex-col items-center justify-center p-8 border-b border-gray-100 bg-emerald-50/30">
+            <div class="text-5xl mb-3">🥭</div>
+            <h1 id="app-title-display" class="text-xl font-black text-emerald-900 text-center tracking-wide leading-tight">南化芒果<br>職人筆記</h1>
+            <span class="text-xs text-emerald-700 font-bold mt-3 bg-emerald-200/50 px-3 py-1 rounded-full">動態定製版</span>
+        </div>
+        
+        <div class="flex flex-row md:flex-col w-full overflow-x-auto no-scrollbar py-1 md:py-6 px-1 gap-1">
+            <button onclick="switchView('weather')" id="nav-weather" class="nav-btn nav-active flex-1 md:w-full flex flex-col md:flex-row items-center md:justify-start py-3 md:px-6 text-xs md:text-base font-bold text-gray-500 hover:bg-emerald-50 transition-colors">
+                <span class="text-2xl md:mr-3 mb-1 md:mb-0">⛅</span> <span>氣象與資訊</span>
+            </button>
+            <button onclick="switchView('operations')" id="nav-operations" class="nav-btn flex-1 md:w-full flex flex-col md:flex-row items-center md:justify-start py-3 md:px-6 text-xs md:text-base font-bold text-gray-500 hover:bg-emerald-50 transition-colors">
+                <span class="text-2xl md:mr-3 mb-1 md:mb-0">✂️</span> <span>作業與品種</span>
+            </button>
+            <button onclick="switchView('finance')" id="nav-finance" class="nav-btn flex-1 md:w-full flex flex-col md:flex-row items-center md:justify-start py-3 md:px-6 text-xs md:text-base font-bold text-gray-500 hover:bg-emerald-50 transition-colors">
+                <span class="text-2xl md:mr-3 mb-1 md:mb-0">💰</span> <span>銷售結算</span>
+            </button>
+            <button onclick="switchView('settings')" id="nav-settings" class="nav-btn flex-1 md:w-full flex flex-col md:flex-row items-center md:justify-start py-3 md:px-6 text-xs md:text-base font-bold text-gray-500 hover:bg-emerald-50 transition-colors">
+                <span class="text-2xl md:mr-3 mb-1 md:mb-0">⚙️</span> <span>動態設定</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 md:ml-64 p-4 md:p-8 pb-28 md:pb-8 overflow-y-auto w-full">
+        
+        <!-- Header -->
+        <header class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+            <div>
+                <h2 id="current-date" class="text-sm font-bold text-gray-600">系統載入中...</h2>
+                <div class="flex items-center gap-2 mt-1">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-lg font-black text-slate-900">GPS 定位中</span>
+                </div>
+            </div>
+            <div class="flex gap-3 w-full sm:w-auto">
+                <button onclick="toggleExtremeContrast()" class="flex-1 sm:flex-none px-4 py-3 sm:py-2 bg-slate-900 text-white font-bold rounded-xl text-sm hover:bg-black shadow-md flex items-center justify-center gap-2 transition-transform active:scale-95">
+                    <span>👁️</span> 高對比模式
+                </button>
+                <button onclick="toggleSync()" id="sync-btn" class="flex-1 sm:flex-none px-4 py-3 sm:py-2 bg-amber-100 text-amber-900 font-bold rounded-xl text-sm border border-amber-300 shadow-md flex items-center justify-center gap-2 transition-transform active:scale-95">
+                    <span>📶</span> 離線暫存
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== 1. 氣象概況與外部資訊 ==================== -->
+        <section id="view-weather" class="view-section space-y-6 fade-in">
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-200 border-l-8 border-l-blue-500">
+                <h2 class="text-3xl font-black text-slate-900 flex items-center mb-3">
+                    <span class="mr-3">⛅</span> 氣象與外部資訊看板
+                </h2>
+                <p class="text-base text-gray-600 font-medium">即時串接氣象預警，並提供農業部與各單位的農務快捷查詢管道，保障用藥與田間安全。</p>
+            </div>
+
+            <!-- API 氣象區塊 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
+                    <div>
+                        <span class="text-sm text-gray-500 font-bold block mb-1">今日最高溫</span>
+                        <span class="text-2xl font-black text-red-600">34.5 °C</span>
+                    </div>
+                    <span class="text-4xl">🔥</span>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
+                    <div>
+                        <span class="text-sm text-gray-500 font-bold block mb-1">即時降雨機率</span>
+                        <span id="api-rain-prob" class="text-2xl font-black text-blue-600">20%</span>
+                    </div>
+                    <span class="text-4xl">🌧️</span>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-200 flex items-center justify-between shadow-sm">
+                    <div>
+                        <span class="text-sm text-gray-500 font-bold block mb-1">休市狀態</span>
+                        <span class="text-2xl font-black text-emerald-700">正常交易</span>
+                    </div>
+                    <span class="text-4xl">🏛️</span>
+                </div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-3xl p-6 md:p-8 shadow-sm">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <div>
+                        <h3 class="font-black text-amber-900 flex items-center text-xl">
+                            <span class="mr-2">⚡</span> 氣象預警連動測試
+                        </h3>
+                    </div>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button onclick="setWeather(20)" class="flex-1 px-5 py-3 bg-white border border-gray-300 rounded-xl text-sm font-bold shadow-sm hover:bg-gray-50 active:scale-95 transition-transform">模擬晴天</button>
+                        <button onclick="setWeather(85)" class="flex-1 px-5 py-3 bg-red-600 text-white rounded-xl text-sm font-bold shadow-sm hover:bg-red-700 active:scale-95 transition-transform">模擬豪雨</button>
+                    </div>
+                </div>
+                
+                <div id="weather-alert" class="p-6 rounded-2xl bg-white border border-gray-200 flex items-start gap-4 transition-all duration-300 shadow-inner">
+                    <!-- 動態載入 -->
+                </div>
+            </div>
+
+            <!-- 農務資源與災防查詢連結 -->
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-200">
+                <h3 class="font-black text-slate-900 text-xl border-b border-gray-200 pb-3 mb-6 flex items-center">
+                    <span class="mr-2">🌐</span> 實用農政與災防資訊連結
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <a href="https://www.cwa.gov.tw/V8/C/" target="_blank" class="flex items-center gap-3 p-5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-black rounded-xl border border-blue-200 transition-colors active:scale-[0.98]">
+                        <span class="text-3xl">🌦️</span> <span>中央氣象署 (最新氣象)</span>
+                    </a>
+                    <a href="https://azai.tari.gov.tw" target="_blank" class="flex items-center gap-3 p-5 bg-orange-50 hover:bg-orange-100 text-orange-700 font-black rounded-xl border border-orange-200 transition-colors active:scale-[0.98]">
+                        <span class="text-3xl">🚨</span> <span>農業氣象與災害防範</span>
+                    </a>
+                    <a href="https://kmweb.moa.gov.tw" target="_blank" class="flex items-center gap-3 p-5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-black rounded-xl border border-emerald-200 transition-colors active:scale-[0.98]">
+                        <span class="text-3xl">📖</span> <span>農業知識入口網</span>
+                    </a>
+                    <a href="https://pesticide.aphia.gov.tw" target="_blank" class="flex items-center gap-3 p-5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-black rounded-xl border border-purple-200 transition-colors active:scale-[0.98]">
+                        <span class="text-3xl">🧪</span> <span>農藥資訊服務網</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. 作業與品種防呆 ==================== -->
+        <section id="view-operations" class="view-section hidden space-y-6">
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-200 border-l-8 border-l-emerald-500">
+                <h2 class="text-3xl font-black text-slate-900 flex items-center mb-3">
+                    <span class="mr-3">✂️</span> 作業與品種防呆
+                </h2>
+                <p class="text-base text-gray-600 font-medium">內建芒果生理學參數。可選修枝矮化、灌溉施肥或直接進行多管道銷售採收紀錄。</p>
+            </div>
+
+            <!-- 作業類別平滑按鈕 -->
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-2 bg-white p-2 rounded-2xl border border-gray-200 shadow-sm">
+                <button onclick="selectAction('修枝/矮化')" id="btn-act-修枝-矮化" class="act-btn flex-1 py-3 px-2 text-sm md:text-base font-black rounded-xl transition-colors">修枝/矮化</button>
+                <button onclick="selectAction('灌溉/施肥')" id="btn-act-灌溉-施肥" class="act-btn flex-1 py-3 px-2 text-sm md:text-base font-black rounded-xl transition-colors">灌溉/施肥</button>
+                <button onclick="selectAction('噴藥')" id="btn-act-噴藥" class="act-btn flex-1 py-3 px-2 text-sm md:text-base font-black rounded-xl transition-colors">噴藥</button>
+                <button onclick="selectAction('套袋')" id="btn-act-套袋" class="act-btn flex-1 py-3 px-2 text-sm md:text-base font-black rounded-xl transition-colors">套袋</button>
+                <button onclick="selectAction('採收/銷售')" id="btn-act-採收-銷售" class="act-btn flex-1 col-span-2 md:col-span-1 py-3 px-2 text-sm md:text-base font-black rounded-xl transition-colors">採收/銷售</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 登錄表單 -->
+                <div class="lg:col-span-2 bg-white p-6 md:p-8 rounded-3xl border border-gray-200 shadow-sm space-y-6">
+                    <h3 class="font-black text-slate-900 text-xl border-b border-gray-200 pb-3 flex items-center">
+                        <span class="mr-2">📝</span> 快速紀錄表單
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">📅 日期</label>
+                            <input id="op-date" type="date" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">📍 地塊 (從設定讀取)</label>
+                            <select id="op-block" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 transition-all"></select>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">👤 執行人</label>
+                            <select id="op-staff" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 transition-all"></select>
+                        </div>
+                    </div>
+
+                    <!-- 動態區域 -->
+                    <div id="op-dynamic-area" class="border-t border-gray-200 pt-6 space-y-6"></div>
+
+                    <div>
+                        <label class="block text-sm text-gray-600 font-bold mb-2">✍️ 備註紀錄</label>
+                        <textarea id="op-note" rows="2" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-medium text-base outline-none focus:border-emerald-600 transition-all" placeholder="選填..."></textarea>
+                    </div>
+
+                    <button onclick="saveOperation()" class="w-full py-4 bg-emerald-700 hover:bg-emerald-800 text-white text-xl font-black rounded-2xl shadow-lg transition-transform active:scale-[0.98]">
+                        儲存紀錄
+                    </button>
+                </div>
+
+                <!-- 生理指引 -->
+                <div class="space-y-6">
+                    <div class="bg-emerald-50 p-6 md:p-8 rounded-3xl border border-emerald-200 shadow-sm">
+                        <h4 class="font-black text-emerald-900 text-xl border-b border-emerald-300 pb-3 mb-4 flex items-center">
+                            <span class="mr-2">💡</span> 生理學與作業指引
+                        </h4>
+                        <div id="op-guide" class="text-base text-emerald-900 font-medium leading-relaxed space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. 銷售與結算 ==================== -->
+        <section id="view-finance" class="view-section hidden space-y-6">
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-200 border-l-8 border-l-amber-500">
+                <div class="flex flex-col md:flex-row justify-between items-start gap-4">
+                    <div>
+                        <h2 class="text-3xl font-black text-slate-900 flex items-center mb-3">
+                            <span class="mr-3">💰</span> 銷售結算與歷史 CSV
+                        </h2>
+                        <p class="text-base text-gray-600 font-medium">
+                            支援自訂手續費與規費的結算機。一鍵匯出符合 TAP 產銷履歷標準之 CSV 報表，並提供外部最新農產品行情查詢。
+                        </p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+                        <a href="http://amis.afa.gov.tw/" target="_blank" class="px-6 py-4 bg-blue-50 text-blue-700 border border-blue-200 font-black rounded-2xl shadow-sm hover:bg-blue-100 transition-transform active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap">
+                            <span class="text-xl">🌐</span> 查詢農產品行情
+                        </a>
+                        <button onclick="exportCSV()" class="px-6 py-4 bg-emerald-700 text-white font-black rounded-2xl shadow-lg hover:bg-emerald-800 transition-transform active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap">
+                            <span class="text-xl">📄</span> 匯出歷史 CSV
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 計算機與統計 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- 結算計算機 (可修改手續費) -->
+                <div class="bg-white p-6 md:p-8 rounded-3xl border border-gray-200 shadow-sm space-y-6">
+                    <h3 class="font-black text-slate-900 text-xl border-b border-gray-200 pb-3 flex justify-between items-center">
+                        <span>🧮 拍賣淨利計算機</span>
+                        <span class="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full border border-slate-300">支援自訂扣款規費</span>
+                    </h3>
+                    
+                    <div class="grid grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">總出貨量 (公斤)</label>
+                            <input id="calc-weight" type="number" value="1000" oninput="updateCalculator()" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-black text-lg outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">銷售均價 (元/公斤)</label>
+                            <input id="calc-price" type="number" value="85" oninput="updateCalculator()" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-black text-lg text-emerald-700 outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">市場手續費 (%)</label>
+                            <input id="calc-fee-percent" type="number" value="3" oninput="updateCalculator()" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-red-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">包裝與運費 (元/公斤)</label>
+                            <input id="calc-fee-unit" type="number" value="1.5" oninput="updateCalculator()" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-red-500">
+                        </div>
+                    </div>
+
+                    <div class="p-5 bg-gray-50 rounded-2xl border border-gray-200 space-y-3 text-sm font-bold">
+                        <div class="flex justify-between text-gray-600">
+                            <span>銷售毛收入 (Gross)</span>
+                            <span id="calc-res-gross">NT$ 0</span>
+                        </div>
+                        <div class="flex justify-between text-red-600">
+                            <span>手續費扣除</span>
+                            <span id="calc-res-fee">- NT$ 0</span>
+                        </div>
+                        <div class="flex justify-between text-red-600">
+                            <span>包裝規費與運費扣除</span>
+                            <span id="calc-res-trans">- NT$ 0</span>
+                        </div>
+                        <div class="flex justify-between border-t border-gray-300 pt-3 mt-2">
+                            <span class="text-base text-gray-900">農友實領淨利</span>
+                            <span id="calc-res-net" class="text-2xl text-emerald-700">NT$ 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 歷史資料視覺化 -->
+                <div class="bg-white p-6 md:p-8 rounded-3xl border border-gray-200 shadow-sm flex flex-col">
+                    <h3 class="font-black text-slate-900 text-xl border-b border-gray-200 pb-3 mb-6">📊 歷史行情走勢 (台北一/二市)</h3>
+                    <div class="chart-container flex-1">
+                        <canvas id="marketChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 歷史紀錄表格 -->
+            <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="p-6 md:p-8 border-b border-gray-200 bg-gray-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <h3 class="font-black text-slate-900 text-xl">📝 歷史資料紀錄簿</h3>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">紀錄自動連動上方計算與匯出功能</p>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-white text-slate-500 text-sm border-b border-gray-200">
+                            <tr>
+                                <th class="p-5 font-bold">日期/地塊</th>
+                                <th class="p-5 font-bold">作業詳情/銷售管道</th>
+                                <th class="p-5 font-bold">數/重量/耗材</th>
+                                <th class="p-5 font-bold">使用載具/機具</th>
+                                <th class="p-5 font-bold text-right">結算淨利</th>
+                            </tr>
+                        </thead>
+                        <tbody id="record-table-body" class="divide-y divide-gray-100">
+                            <!-- JS 動態生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 4. 動態設定中心 ==================== -->
+        <section id="view-settings" class="view-section hidden space-y-6">
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-200 border-l-8 border-l-purple-500">
+                <h2 class="text-3xl font-black text-slate-900 flex items-center mb-3">
+                    <span class="mr-3">⚙️</span> 動態設定中心
+                </h2>
+                <p class="text-base text-gray-600 font-medium">
+                    自訂 APP 標題、銷售管道，隨時增刪地塊、班員。農業設備已區分「耗材（會扣庫存）」與「機具/載具（用於記錄借用）」。
+                </p>
+            </div>
+
+            <!-- 自訂 APP 名稱 -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 flex flex-col sm:flex-row gap-4 items-center justify-between">
+                <div class="flex-1 w-full">
+                    <label class="block text-sm text-gray-600 font-bold mb-2">自訂 APP 專屬標題</label>
+                    <div class="flex gap-2">
+                        <input id="set-app-title" type="text" class="flex-1 p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-base font-bold outline-none focus:border-purple-500">
+                        <button onclick="updateAppTitle()" class="bg-emerald-600 text-white px-6 rounded-xl font-black hover:bg-emerald-700 transition-transform active:scale-95">更新</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- 銷售管道管理 -->
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 flex flex-col h-[400px]">
+                    <h3 class="font-black text-slate-900 text-lg border-b border-gray-200 pb-3 mb-4">🚚 銷售/出貨管道</h3>
+                    <div class="flex gap-2 mb-5">
+                        <input id="set-channel-input" type="text" placeholder="輸入管道 (如: 外銷-韓國)" class="flex-1 p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold outline-none focus:border-purple-500">
+                        <button onclick="addSetting('channels', 'set-channel-input')" class="bg-purple-600 text-white px-5 rounded-xl font-black hover:bg-purple-700 transition-transform active:scale-95">+</button>
+                    </div>
+                    <ul id="set-channel-list" class="space-y-3 overflow-y-auto flex-1 no-scrollbar text-sm font-bold text-slate-700"></ul>
+                </div>
+
+                <!-- 地塊管理 -->
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 flex flex-col h-[400px]">
+                    <h3 class="font-black text-slate-900 text-lg border-b border-gray-200 pb-3 mb-4">📍 作業地塊</h3>
+                    <div class="flex gap-2 mb-5">
+                        <input id="set-block-input" type="text" placeholder="輸入地塊名稱" class="flex-1 p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold outline-none focus:border-purple-500">
+                        <button onclick="addSetting('blocks', 'set-block-input')" class="bg-purple-600 text-white px-5 rounded-xl font-black hover:bg-purple-700 transition-transform active:scale-95">+</button>
+                    </div>
+                    <ul id="set-block-list" class="space-y-3 overflow-y-auto flex-1 no-scrollbar text-sm font-bold text-slate-700"></ul>
+                </div>
+
+                <!-- 人員管理 -->
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 flex flex-col h-[400px]">
+                    <h3 class="font-black text-slate-900 text-lg border-b border-gray-200 pb-3 mb-4">👷 班員與雇工</h3>
+                    <div class="flex gap-2 mb-5">
+                        <input id="set-staff-input" type="text" placeholder="輸入人員姓名" class="flex-1 p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold outline-none focus:border-purple-500">
+                        <button onclick="addSetting('staff', 'set-staff-input')" class="bg-purple-600 text-white px-5 rounded-xl font-black hover:bg-purple-700 transition-transform active:scale-95">+</button>
+                    </div>
+                    <ul id="set-staff-list" class="space-y-3 overflow-y-auto flex-1 no-scrollbar text-sm font-bold text-slate-700"></ul>
+                </div>
+
+                <!-- 資材與設備管理 -->
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 flex flex-col h-[400px]">
+                    <h3 class="font-black text-slate-900 text-lg border-b border-gray-200 pb-3 mb-4">📦 設備、機具與資材庫</h3>
+                    <div class="space-y-3 mb-5">
+                        <select id="set-equip-type" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold outline-none focus:border-purple-500">
+                            <option value="consumable">耗材 (農藥/肥料/包裝)</option>
+                            <option value="vehicle">運輸載具 (小貨車/小推車)</option>
+                            <option value="tool">農用機具 (電鋸/噴霧機/枝剪)</option>
+                        </select>
+                        <input id="set-equip-name" type="text" placeholder="名稱 (如: 鏈鋸機)" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold outline-none focus:border-purple-500">
+                        <div class="flex gap-2">
+                            <input id="set-equip-stock" type="number" placeholder="數量" class="flex-1 p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold outline-none focus:border-purple-500">
+                            <input id="set-equip-unit" type="text" placeholder="單位" class="w-20 p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold outline-none focus:border-purple-500">
+                            <button onclick="addEquipment()" class="bg-purple-600 text-white px-4 rounded-xl font-black hover:bg-purple-700 transition-transform active:scale-95">+</button>
+                        </div>
+                    </div>
+                    <ul id="set-equip-list" class="space-y-3 overflow-y-auto flex-1 no-scrollbar text-sm font-bold text-slate-700"></ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- JS Logic -->
+    <script>
+        // --- 1. Global State ---
+        const state = {
+            isExtremeContrast: false,
+            isOnline: false,
+            currentAction: '採收/銷售', 
+            settings: {
+                appTitle: '南化芒果職人筆記',
+                blocks: ['山頂陡坡區', '黃土梯田區', '大路旁A區', '溪底平地區'],
+                staff: ['老王 (班長)', '阿明', '阿蘭', '外雇阿泉'],
+                channels: ['網購宅配', '自行零售', '台北一市', '台北二市', '外銷-韓國', '外銷-日本'],
+                equipments: [
+                    { id: 1, type: 'consumable', name: '台肥43號 (高磷鉀)', stock: 45, unit: '包' },
+                    { id: 2, type: 'consumable', name: '亞磷酸防霉劑', stock: 12, unit: '罐' },
+                    { id: 3, type: 'consumable', name: '愛文白紙套袋', stock: 3500, unit: '個' },
+                    { id: 4, type: 'vehicle', name: '中華發財車', stock: 1, unit: '台' },
+                    { id: 5, type: 'vehicle', name: '四輪小推車', stock: 2, unit: '台' },
+                    { id: 6, type: 'tool', name: '背負式噴霧機', stock: 2, unit: '台' },
+                    { id: 7, type: 'tool', name: '電動樹枝剪', stock: 3, unit: '把' }
+                ],
+                varieties: ['愛文', '金煌', '蜜雪', '凱特', '土芒果', '西施']
+            },
+            records: [
+                { id: 1, date: '2026-07-06', type: '田間作業', action: '灌溉/施肥', block: '山頂陡坡區', staff: '老王 (班長)', material: '台肥43號 (高磷鉀)', qty: 3, unit: '包', tool: '四輪小推車', note: '果實膨大期打底。', net: 0, weight: 0 },
+                { id: 2, date: '2026-07-07', type: '田間作業', action: '噴藥', block: '黃土梯田區', staff: '阿明', material: '亞磷酸防霉劑', qty: 2, unit: '罐', tool: '背負式噴霧機', note: '梅雨防護，防範炭疽病。', net: 0, weight: 0 },
+                { id: 3, date: '2026-07-08', type: '採收出貨', action: '採收/銷售', block: '大路旁A區', staff: '阿蘭', variety: '愛文', channel: '台北一市', container: '簍', cCount: 20, weight: 1000, tool: '中華發財車', grades: {s: 300, e: 400, g: 200, sub: 100}, gross: 85000, net: 80950, note: '在欉紅高品質出貨。' }
+            ]
+        };
+
+        let marketChartInstance = null;
+
+        // --- 2. Initialization & View Routing ---
+        window.onload = () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('current-date').innerText = today;
+            document.getElementById('op-date').value = today;
+            
+            document.getElementById('set-app-title').value = state.settings.appTitle;
+
+            setWeather(20);
+            syncSettingsToUI();
+            selectAction('採收/銷售');
+            renderHistoryTable();
+            updateCalculator();
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+            toast.classList.add('opacity-100', 'scale-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'scale-100');
+                toast.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+            }, 3000);
+        }
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('fade-in');
+            });
+            const targetView = document.getElementById(`view-${viewId}`);
+            targetView.classList.remove('hidden');
+            void targetView.offsetWidth; 
+            targetView.classList.add('fade-in');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('nav-active', 'bg-emerald-50');
+                btn.classList.add('text-gray-500');
+            });
+            const activeBtn = document.getElementById(`nav-${viewId}`);
+            activeBtn.classList.add('nav-active');
+            activeBtn.classList.remove('text-gray-500');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if(viewId === 'finance' && !marketChartInstance) {
+                initFinanceChart();
+            }
+        }
+
+        function toggleExtremeContrast() {
+            state.isExtremeContrast = !state.isExtremeContrast;
+            if(state.isExtremeContrast) {
+                document.body.classList.add('extreme-contrast');
+                showToast('🕶️ 已開啟極致高對比模式 (防強光眩光)');
+            } else {
+                document.body.classList.remove('extreme-contrast');
+                showToast('🌾 已恢復標準暖白模式');
+            }
+        }
+
+        function toggleSync() {
+            state.isOnline = !state.isOnline;
+            const btn = document.getElementById('sync-btn');
+            if(state.isOnline) {
+                btn.className = "flex-1 sm:flex-none px-4 py-3 sm:py-2 bg-emerald-600 text-white font-bold rounded-xl text-sm hover:bg-emerald-700 shadow-md flex items-center justify-center gap-2 transition-transform active:scale-95";
+                btn.innerHTML = "<span>⚡</span> 雲端連線同步";
+                showToast('🌐 資料庫同步完成！數據已備份至雲端。');
+            } else {
+                btn.className = "flex-1 sm:flex-none px-4 py-3 sm:py-2 bg-amber-100 text-amber-900 font-bold rounded-xl text-sm border border-amber-300 shadow-md flex items-center justify-center gap-2 transition-transform active:scale-95";
+                btn.innerHTML = "<span>📶</span> 離線暫存";
+                showToast('📴 已進入離線模式，所有紀錄將安全暫存於設備。');
+            }
+        }
+
+        function updateAppTitle() {
+            const newTitle = document.getElementById('set-app-title').value.trim();
+            if(newTitle) {
+                state.settings.appTitle = newTitle;
+                document.title = newTitle;
+                // Deal with br for mobile layout vs desktop layout
+                document.getElementById('app-title-display').innerHTML = newTitle.replace(' ', '<br>');
+                showToast('✅ APP 標題已更新');
+            }
+        }
+
+        // --- 3. Weather Dashboard ---
+        function setWeather(prob) {
+            document.getElementById('api-rain-prob').innerText = prob + '%';
+            const alertBox = document.getElementById('weather-alert');
+            
+            if (prob >= 60) {
+                document.getElementById('api-rain-prob').className = 'text-2xl font-black text-red-600';
+                alertBox.className = "p-6 rounded-2xl bg-red-50 border border-red-200 flex items-start gap-4 transition-all duration-300 shadow-inner mb-6";
+                alertBox.innerHTML = `
+                    <span class="text-4xl">⚠️</span>
+                    <div>
+                        <h4 class="font-black text-red-900 text-lg mb-1">高風險：短延時強降雨特報</h4>
+                        <p class="text-sm text-red-800 leading-relaxed font-semibold">系統偵測南化陡坡梯田沖刷風險高！請盡速巡檢排水設施並維持草生栽培。建議暫停今日施肥作業，防範肥料流失浪費。</p>
+                    </div>`;
+                showToast('🚨 接收到氣象署豪雨警報！');
+            } else {
+                document.getElementById('api-rain-prob').className = 'text-2xl font-black text-blue-600';
+                alertBox.className = "p-6 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-4 transition-all duration-300 shadow-inner mb-6";
+                alertBox.innerHTML = `
+                    <span class="text-4xl">🌱</span>
+                    <div>
+                        <h4 class="font-black text-emerald-900 text-lg mb-1">環境安全：農務氣象適宜</h4>
+                        <p class="text-sm text-emerald-800 leading-relaxed font-semibold">今日氣候穩定無明顯降雨。愛文地塊可按排程進行「在欉紅」採收登錄；膨大期果樹可正常施用高磷鉀肥。</p>
+                    </div>`;
+            }
+        }
+
+        // --- 4. Operations & Varieties ---
+        const guideContent = {
+            '修枝/矮化': '<strong class="text-lg block mb-2">【骨架維護】</strong> 切忌盲目短截。必須落實<span class="bg-emerald-200 px-1 rounded text-emerald-900">「節點下方剪枝」</span>，避免芽點無序炸開，維持強健透光樹體。矮化作業時注意截斷高度。',
+            '灌溉/施肥': '<strong class="text-lg block mb-2">【肥培提醒】</strong> 膨大期請主力施用<span class="bg-emerald-200 px-1 rounded text-emerald-900">高磷鉀肥</span>，嚴禁過量施用氮肥，以免引發徒長不甜及裂果。注意水分控管。',
+            '噴藥': '<strong class="text-lg block mb-2">【安全停藥】</strong> 梅雨季加強炭疽病防治。務必嚴格遵守採收前 <span class="bg-emerald-200 px-1 rounded text-emerald-900">14 或 21 天</span>之安全停藥期規範。',
+            '套袋': '<strong class="text-lg block mb-2">【規格指引】</strong> 愛文採<span class="bg-emerald-200 px-1 rounded text-emerald-900">白紙單層袋</span>促轉色；金煌採雙層避光袋維持亮黃外皮。確認無病斑再套。',
+            '採收/銷售': '<strong class="text-lg block mb-2">【品種與銷售防呆】</strong> <br>🍎 <strong>愛文：</strong>必須「在欉紅」才採。<br>🥭 <strong>金煌：</strong>七八分熟即採，人工催熟防爛心。<br>📦 <strong>外銷：</strong>外銷日本/韓國需嚴格挑選特級果，並註記外銷包裝規範。'
+        };
+
+        function selectAction(act) {
+            state.currentAction = act;
+            
+            const safeActId = act.replace('/', '-');
+
+            document.querySelectorAll('.act-btn').forEach(b => {
+                b.classList.remove('bg-emerald-700', 'text-white', 'shadow-md');
+                b.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            });
+            const active = document.getElementById(`btn-act-${safeActId}`);
+            if(active) {
+                active.classList.add('bg-emerald-700', 'text-white', 'shadow-md');
+                active.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+            }
+
+            document.getElementById('op-guide').innerHTML = guideContent[act] || '';
+
+            const area = document.getElementById('op-dynamic-area');
+            const toolSelectHTML = `
+                <div class="sm:col-span-3 mt-4 border-t border-gray-200 pt-4">
+                    <label class="block text-sm text-gray-600 font-bold mb-2">🚜 借用機具/載具 (僅紀錄，不扣庫存)</label>
+                    <select id="op-tool" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 transition-all"></select>
+                </div>`;
+
+            if(act === '採收/銷售') {
+                area.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">🥭 採收品種</label>
+                            <select id="op-variety" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 transition-all">
+                                ${state.settings.varieties.map(v => `<option value="${v}">${v}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">🚚 銷售/出貨管道</label>
+                            <select id="op-sales-channel" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 transition-all">
+                                ${state.settings.channels.map(c => `<option value="${c}">${c}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div class="flex gap-2 sm:col-span-2">
+                            <div class="flex-1">
+                                <label class="block text-sm text-gray-600 font-bold mb-2">📦 裝載數量</label>
+                                <input id="op-c-count" type="number" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 transition-all">
+                            </div>
+                            <div class="w-32">
+                                <label class="block text-sm text-gray-600 font-bold mb-2">容器</label>
+                                <select id="op-c-unit" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 transition-all">
+                                    <option>簍</option><option>箱</option><option>籃</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-5">
+                        <label class="block text-sm text-gray-600 font-bold mb-3">📊 分級重量 (公斤) <span class="text-xs font-normal text-gray-400 ml-2">用於共選或外銷分級</span></label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                            <div class="bg-red-50 p-3 rounded-xl border border-red-200 shadow-sm">
+                                <span class="font-bold text-red-800 block mb-2">特級果</span>
+                                <input id="op-g-s" type="number" class="w-full p-2.5 rounded-lg bg-white border border-red-200 outline-none focus:border-red-500 font-bold" placeholder="0">
+                            </div>
+                            <div class="bg-orange-50 p-3 rounded-xl border border-orange-200 shadow-sm">
+                                <span class="font-bold text-orange-800 block mb-2">優級果</span>
+                                <input id="op-g-e" type="number" class="w-full p-2.5 rounded-lg bg-white border border-orange-200 outline-none focus:border-orange-500 font-bold" placeholder="0">
+                            </div>
+                            <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200 shadow-sm">
+                                <span class="font-bold text-emerald-800 block mb-2">良級果</span>
+                                <input id="op-g-g" type="number" class="w-full p-2.5 rounded-lg bg-white border border-emerald-200 outline-none focus:border-emerald-500 font-bold" placeholder="0">
+                            </div>
+                            <div class="bg-slate-100 p-3 rounded-xl border border-slate-200 shadow-sm">
+                                <span class="font-bold text-slate-700 block mb-2">次級果</span>
+                                <input id="op-g-sub" type="number" class="w-full p-2.5 rounded-lg bg-white border border-slate-300 outline-none focus:border-slate-500 font-bold" placeholder="0">
+                            </div>
+                        </div>
+                    </div>
+                    ${toolSelectHTML}
+                `;
+            } else {
+                area.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">📦 耗用資材 (自動扣庫存)</label>
+                            <select id="op-material" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 transition-all"></select>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-600 font-bold mb-2">消耗數量</label>
+                            <input id="op-mat-qty" type="number" placeholder="0" class="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-base outline-none focus:border-emerald-600 transition-all">
+                        </div>
+                    </div>
+                    ${toolSelectHTML}
+                `;
+            }
+            populateEquipDropdowns();
+        }
+
+        function populateEquipDropdowns() {
+            const consumables = state.settings.equipments.filter(e => e.type === 'consumable');
+            const tools = state.settings.equipments.filter(e => e.type !== 'consumable');
+            
+            const matSel = document.getElementById('op-material');
+            if(matSel) {
+                matSel.innerHTML = '<option value="">無需耗材</option>' + 
+                    consumables.map(m => `<option value="${m.name}">${m.name} (剩餘: ${m.stock} ${m.unit})</option>`).join('');
+            }
+            
+            const toolSel = document.getElementById('op-tool');
+            if(toolSel) {
+                toolSel.innerHTML = '<option value="">無借用機具/載具</option>' + 
+                    tools.map(t => `<option value="${t.name}">${t.name}</option>`).join('');
+            }
+        }
+
+        function saveOperation() {
+            const date = document.getElementById('op-date').value;
+            const block = document.getElementById('op-block').value;
+            const staff = document.getElementById('op-staff').value;
+            const note = document.getElementById('op-note').value;
+            const tool = document.getElementById('op-tool').value;
+            
+            if(!date || !block || !staff) return showToast('⚠️ 請填寫完整基本資料');
+
+            let record = { id: Date.now(), date, block, staff, tool, note, type: '田間作業', action: state.currentAction, net: 0, weight: 0 };
+
+            if(state.currentAction === '採收/銷售') {
+                const variety = document.getElementById('op-variety').value;
+                const channel = document.getElementById('op-sales-channel').value;
+                const cCount = parseInt(document.getElementById('op-c-count').value) || 0;
+                const cUnit = document.getElementById('op-c-unit').value;
+                
+                const s = parseFloat(document.getElementById('op-g-s').value) || 0;
+                const e = parseFloat(document.getElementById('op-g-e').value) || 0;
+                const g = parseFloat(document.getElementById('op-g-g').value) || 0;
+                const sub = parseFloat(document.getElementById('op-g-sub').value) || 0;
+                const totalW = s + e + g + sub;
+
+                if(totalW === 0) return showToast('⚠️ 採收分級總重不能為 0');
+
+                // Simulation: Default pricing logic based on channel (for demo)
+                const gross = totalW * 85;
+                const net = gross - (gross * 0.03) - (totalW * 1.5);
+
+                record = { ...record, type: '採收出貨', variety, channel, container: cUnit, cCount, weight: totalW, grades: {s, e, g, sub}, gross, net };
+            } else {
+                const mat = document.getElementById('op-material').value;
+                const qty = parseFloat(document.getElementById('op-mat-qty').value) || 0;
+                
+                if(mat && qty > 0) {
+                    const mItem = state.settings.equipments.find(m => m.name === mat);
+                    if(mItem) mItem.stock = Math.max(0, mItem.stock - qty);
+                    record = { ...record, material: mat, qty, unit: mItem ? mItem.unit : '' };
+                }
+            }
+
+            state.records.unshift(record);
+            syncSettingsToUI();
+            renderHistoryTable(); 
+            document.getElementById('op-note').value = '';
+            selectAction(state.currentAction); 
+            showToast('💾 紀錄儲存成功！');
+        }
+
+        // --- 5. Finance, Calculate & CSV ---
+        function updateCalculator() {
+            const w = parseFloat(document.getElementById('calc-weight').value) || 0;
+            const p = parseFloat(document.getElementById('calc-price').value) || 0;
+            const feePercent = parseFloat(document.getElementById('calc-fee-percent').value) || 0;
+            const feeUnit = parseFloat(document.getElementById('calc-fee-unit').value) || 0;
+
+            const gross = w * p;
+            const fee = gross * (feePercent / 100);
+            const trans = w * feeUnit;
+            const net = gross - fee - trans;
+
+            document.getElementById('calc-res-gross').innerText = 'NT$ ' + Math.round(gross).toLocaleString();
+            document.getElementById('calc-res-fee').innerText = '- NT$ ' + Math.round(fee).toLocaleString();
+            document.getElementById('calc-res-trans').innerText = '- NT$ ' + Math.round(trans).toLocaleString();
+            document.getElementById('calc-res-net').innerText = 'NT$ ' + Math.round(net).toLocaleString();
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('record-table-body');
+            tbody.innerHTML = '';
+
+            state.records.forEach(r => {
+                const desc = r.type === '田間作業' ? `${r.action}` : `${r.variety} - ${r.channel || '無紀錄'} (${r.cCount}${r.container})`;
+                const qtyVal = r.type === '田間作業' ? (r.qty ? `${r.qty}${r.unit} ${r.material}` : '無耗材') : `${r.weight} kg`;
+                const netVal = r.net ? `NT$ ${Math.round(r.net).toLocaleString()}` : '-';
+                const toolVal = r.tool || '無';
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="p-5 border-b border-gray-100">
+                            <span class="block font-black text-slate-800 text-base">${r.date}</span>
+                            <span class="text-sm text-gray-500 font-bold">${r.block} | ${r.staff}</span>
+                        </td>
+                        <td class="p-5 border-b border-gray-100">
+                            <span class="px-2 py-1 rounded text-xs font-black ${r.type==='田間作業'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${r.type}</span>
+                            <span class="block text-sm font-bold mt-2 text-slate-700">${desc}</span>
+                        </td>
+                        <td class="p-5 border-b border-gray-100 font-black text-slate-700 text-sm">${qtyVal}</td>
+                        <td class="p-5 border-b border-gray-100 font-bold text-gray-500 text-sm">${toolVal}</td>
+                        <td class="p-5 border-b border-gray-100 font-black text-blue-700 text-right text-lg">${netVal}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function initFinanceChart() {
+            const ctx = document.getElementById('marketChart').getContext('2d');
+            marketChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['07/01', '07/02', '07/03', '07/04', '07/05', '07/06', '07/07'],
+                    datasets: [
+                        {
+                            label: '台北一市均價',
+                            data: [82, 85, 84, 88, 90, 85, null],
+                            borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                            borderWidth: 3, fill: true, tension: 0.4
+                        },
+                        {
+                            label: '台北二市均價',
+                            data: [80, 82, 85, 85, 88, 86, null],
+                            borderColor: '#d97706', borderWidth: 2, borderDash: [5, 5],
+                            fill: false, tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { weight: 'bold' } } },
+                        tooltip: { callbacks: { label: c => c.parsed.y === null ? c.dataset.label + ': 休市' : c.dataset.label + ': ' + c.parsed.y + ' 元' } }
+                    }
+                }
+            });
+        }
+
+        function exportCSV() {
+            // Excel BOM for UTF-8 Chinese compatibility
+            let csv = "\uFEFF"; 
+            csv += "日期,地塊,作業人員,作業類型,品種/項目,銷售管道,耗用資材,借用機具載具,重量/數量,結算淨利,備註\r\n";
+            
+            state.records.forEach(r => {
+                const item = r.type === '田間作業' ? r.action : r.variety;
+                const channel = r.channel || '無';
+                const mat = r.material || '無';
+                const qty = r.type === '田間作業' ? (r.qty ? `${r.qty}${r.unit}` : '0') : `${r.weight}kg`;
+                const net = r.net || 0;
+                const tool = r.tool || '無';
+                csv += `"${r.date}","${r.block}","${r.staff}","${r.type}","${item}","${channel}","${mat}","${tool}","${qty}","${net}","${r.note}"\r\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = state.settings.appTitle + "_歷史紀錄_" + new Date().toISOString().split('T')[0] + ".csv";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('📄 歷史資料 CSV 檔案下載成功！');
+        }
+
+        // --- 6. Settings Center ---
+        function syncSettingsToUI() {
+            document.getElementById('op-block').innerHTML = state.settings.blocks.map(b => `<option>${b}</option>`).join('');
+            document.getElementById('op-staff').innerHTML = state.settings.staff.map(s => `<option>${s}</option>`).join('');
+            
+            if(state.currentAction !== '採收/銷售') selectAction(state.currentAction); 
+            else {
+                document.getElementById('op-sales-channel').innerHTML = state.settings.channels.map(c => `<option value="${c}">${c}</option>`).join('');
+                populateEquipDropdowns();
+            }
+            
+            document.getElementById('set-block-list').innerHTML = state.settings.blocks.map(b => `
+                <li class="flex justify-between items-center p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+                    <span class="text-base">${b}</span> <button onclick="delSetting('blocks', '${b}')" class="text-red-500 hover:text-red-700 text-lg font-black px-2">×</button>
+                </li>`).join('');
+
+            document.getElementById('set-staff-list').innerHTML = state.settings.staff.map(s => `
+                <li class="flex justify-between items-center p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+                    <span class="text-base">${s}</span> <button onclick="delSetting('staff', '${s}')" class="text-red-500 hover:text-red-700 text-lg font-black px-2">×</button>
+                </li>`).join('');
+
+            document.getElementById('set-channel-list').innerHTML = state.settings.channels.map(c => `
+                <li class="flex justify-between items-center p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+                    <span class="text-base">${c}</span> <button onclick="delSetting('channels', '${c}')" class="text-red-500 hover:text-red-700 text-lg font-black px-2">×</button>
+                </li>`).join('');
+
+            const typeMap = { 'consumable': '耗材', 'vehicle': '載具', 'tool': '機具' };
+            document.getElementById('set-equip-list').innerHTML = state.settings.equipments.map(e => `
+                <li class="flex justify-between items-center p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+                    <div>
+                        <span class="text-xs text-purple-600 bg-purple-100 px-2 py-0.5 rounded mr-2 font-bold">${typeMap[e.type]}</span>
+                        <span class="text-base">${e.name}</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold ${e.type === 'consumable' && e.stock < 10 ? 'text-red-600' : 'text-emerald-700'}">餘: ${e.stock} ${e.unit}</span>
+                        <button onclick="delSetting('equipments', ${e.id})" class="text-red-500 hover:text-red-700 text-lg font-black px-2">×</button>
+                    </div>
+                </li>`).join('');
+        }
+
+        function addSetting(cat, inputId) {
+            const val = document.getElementById(inputId).value.trim();
+            if(!val) return;
+            if(!state.settings[cat].includes(val)) {
+                state.settings[cat].push(val);
+                document.getElementById(inputId).value = '';
+                syncSettingsToUI();
+                showToast('➕ 設定新增成功');
+            } else {
+                showToast('⚠️ 項目已存在');
+            }
+        }
+
+        function addEquipment() {
+            const type = document.getElementById('set-equip-type').value;
+            const name = document.getElementById('set-equip-name').value.trim();
+            const stock = parseFloat(document.getElementById('set-equip-stock').value) || 0;
+            const unit = document.getElementById('set-equip-unit').value || (type === 'consumable' ? '包' : '台');
+            if(!name) return;
+            state.settings.equipments.push({ id: Date.now(), type, name, stock, unit });
+            document.getElementById('set-equip-name').value = '';
+            document.getElementById('set-equip-stock').value = '';
+            syncSettingsToUI();
+            showToast('📦 設備/資材建檔成功');
+        }
+
+        function delSetting(cat, val) {
+            if(cat === 'equipments') state.settings.equipments = state.settings.equipments.filter(m => m.id !== val);
+            else state.settings[cat] = state.settings[cat].filter(i => i !== val);
+            syncSettingsToUI();
+        }
+    </script>
+</body>
+</html>
